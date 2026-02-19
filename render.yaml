@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: whatsapp-otp
+    runtime: docker
+    plan: free
+    env: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 8181

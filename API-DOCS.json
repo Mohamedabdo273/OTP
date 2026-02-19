@@ -1,0 +1,163 @@
+{
+  "info": {
+    "name": "WhatsApp OTP Service",
+    "description": "WhatsApp OTP Verification Service API",
+    "version": "1.0.0",
+    "baseUrl": "http://localhost:3001"
+  },
+  "endpoints": [
+    {
+      "name": "Health Check",
+      "method": "GET",
+      "path": "/health",
+      "description": "Check service health status",
+      "response": {
+        "status": "ok",
+        "timestamp": "2024-02-18T12:00:00.000Z",
+        "whatsapp": "connected",
+        "redis": "connected"
+      }
+    },
+    {
+      "name": "Get QR Code",
+      "method": "GET",
+      "path": "/qr",
+      "description": "Get WhatsApp connection QR code (if not connected)",
+      "responses": {
+        "connected": {
+          "status": 200,
+          "body": {
+            "connected": true,
+            "timestamp": "2024-02-18T12:00:00.000Z"
+          }
+        },
+        "notConnected": {
+          "status": 200,
+          "body": {
+            "connected": false,
+            "qr": "data:image/png;base64,...",
+            "timestamp": "2024-02-18T12:00:00.000Z"
+          }
+        },
+        "error": {
+          "status": 503,
+          "body": {
+            "connected": false,
+            "message": "QR not ready yet. Try again.",
+            "error": null
+          }
+        }
+      }
+    },
+    {
+      "name": "Send OTP",
+      "method": "POST",
+      "path": "/sendotp",
+      "description": "Generate and send OTP via WhatsApp",
+      "rateLimit": "5 requests per minute",
+      "request": {
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "phone": "+201234567890"
+        }
+      },
+      "responses": {
+        "success": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "message": "OTP sent successfully"
+          }
+        },
+        "invalidPhone": {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Invalid phone format. Use +20XXXXXXXXXX format"
+          }
+        },
+        "notConnected": {
+          "status": 503,
+          "body": {
+            "success": false,
+            "message": "WhatsApp not ready. Visit /qr to link device"
+          }
+        }
+      }
+    },
+    {
+      "name": "Verify OTP",
+      "method": "POST",
+      "path": "/verifyotp",
+      "description": "Verify OTP with attempts limit",
+      "maxAttempts": 5,
+      "ttl": "3 minutes",
+      "request": {
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "phone": "+201234567890",
+          "otp": "1234"
+        }
+      },
+      "responses": {
+        "success": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "message": "Verified successfully"
+          }
+        },
+        "invalidOtp": {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Invalid OTP. Attempts: 1/5"
+          }
+        },
+        "expired": {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "OTP not found or expired"
+          }
+        },
+        "tooManyAttempts": {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Too many incorrect attempts. OTP expired"
+          }
+        }
+      }
+    }
+  ],
+  "cURLExamples": [
+    {
+      "name": "Check Health",
+      "command": "curl -X GET http://localhost:3001/health"
+    },
+    {
+      "name": "Get QR Code",
+      "command": "curl -X GET http://localhost:3001/qr"
+    },
+    {
+      "name": "Send OTP",
+      "command": "curl -X POST http://localhost:3001/sendotp -H 'Content-Type: application/json' -d '{\"phone\":\"+201234567890\"}'"
+    },
+    {
+      "name": "Verify OTP",
+      "command": "curl -X POST http://localhost:3001/verifyotp -H 'Content-Type: application/json' -d '{\"phone\":\"+201234567890\",\"otp\":\"1234\"}'"
+    }
+  ],
+  "notes": {
+    "phoneFormat": "Must start with + and include country code (e.g., +20 for Egypt)",
+    "otpFormat": "4-digit number generated randomly",
+    "otpTTL": "OTP valid for 3 minutes (180 seconds)",
+    "maxAttempts": "5 incorrect attempts before OTP expires",
+    "rateLimit": "5 sendotp requests per minute per endpoint"
+  }
+}

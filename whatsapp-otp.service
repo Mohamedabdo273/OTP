@@ -1,0 +1,24 @@
+[Unit]
+Description=WhatsApp OTP Verification Service
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/whatsapp-otp
+Environment=NODE_ENV=production
+EnvironmentFile=/var/www/whatsapp-otp/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=10
+StandardOutput=syslog
+StandardError=syslog
+SyslogIdentifier=whatsapp-otp
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp QR Code</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        .title { font-size: 28px; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .subtitle { font-size: 16px; color: #666; margin-bottom: 30px; line-height: 1.6; }
+        .qr-box {
+            background: #f5f5f5;
+            border: 3px solid #667eea;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 30px 0;
+            min-height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .qr-image { max-width: 100%; max-height: 300px; }
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: 600;
+        }
+        .status.loading {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 2px solid #2196f3;
+        }
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .button:hover { background: #764ba2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔗 ربط WhatsApp</h1>
+        <p class="subtitle">امسح رمز QR الموجود أسفل باستخدام جهازك</p>
+
+        <div class="status loading" id="status">
+            جاري جلب QR Code...
+        </div>
+
+        <div class="qr-box" id="qrBox">
+            <div>⏳ جاري التحميل...</div>
+        </div>
+
+        <button class="button" onclick="location.reload()">🔄 تحديث</button>
+
+        <div style="margin-top: 30px; padding: 15px; background: #e7f3ff; border-left: 4px solid #2196f3; border-radius: 5px; text-align: right;">
+            <h3 style="color: #1565c0; margin-bottom: 10px;">📱 خطوات الربط:</h3>
+            <ol style="margin-left: 20px; line-height: 1.8; text-align: right; color: #1976d2; font-size: 14px;">
+                <li>افتح WhatsApp على جهازك</li>
+                <li>إعدادات → الأجهزة المرتبطة → ربط جهاز</li>
+                <li>امسح QR أعلاه</li>
+                <li>انتظر اكتمال الربط</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        console.log('🚀 صفحة QR تم تحميلها');
+        
+        async function getQR() {
+            const qrBox = document.getElementById('qrBox');
+            const status = document.getElementById('status');
+            
+            try {
+                console.log('📡 جاري جلب QR من /qr-api...');
+                const res = await fetch('/qr-api');
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                
+                const data = await res.json();
+                console.log('📦 البيانات المستقبلة:', data);
+
+                if (data.connected) {
+                    status.textContent = '✅ متصل! جلسة WhatsApp نشطة';
+                    status.className = 'status connected';
+                    qrBox.innerHTML = '<div style="font-size: 48px; color: #28a745;">✅</div>';
+                } else if (data.qr) {
+                    status.textContent = '⏳ امسح QR Code التالي:';
+                    status.className = 'status loading';
+                    qrBox.innerHTML = `<img src="${data.qr}" alt="QR" class="qr-image">`;
+                    console.log('✅ تم عرض QR Code');
+                    
+                    // Poll every 3 seconds
+                    setTimeout(getQR, 3000);
+                } else {
+                    status.textContent = '⏳ جاري تحضير WhatsApp...';
+                    status.className = 'status loading';
+                    qrBox.innerHTML = '<div style="font-size: 24px;">⏳</div><p style="margin-top: 10px;">قد يستغرق 10-30 ثانية</p>';
+                    
+                    // Poll every 2 seconds
+                    setTimeout(getQR, 2000);
+                }
+            } catch (error) {
+                console.error('❌ الخطأ:', error);
+                status.textContent = '❌ خطأ في الاتصال: ' + error.message;
+                status.className = 'status';
+                status.style.background = '#ffebee';
+                status.style.color = '#d32f2f';
+                qrBox.innerHTML = `<div style="color: #d32f2f;">
+                    ❌ خطأ في جلب البيانات
+                    <br><small style="margin-top: 10px; display: block; font-size: 12px;">
+                        تأكد من تشغيل السيرفر: npm start
+                    </small>
+                </div>`;
+            }
+        }
+
+        // Call immediately
+        console.log('⏱️ استدعاء getQR...');
+        getQR();
+    </script>
+</body>
+</html>

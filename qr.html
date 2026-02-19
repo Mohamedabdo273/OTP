@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp QR Code Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .qr-container {
+            background: #f5f5f5;
+            border: 3px solid #667eea;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 30px 0;
+            min-height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .qr-image {
+            max-width: 100%;
+            max-height: 300px;
+        }
+
+        .loading {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .status.disconnected {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .instructions {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: right;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #1976D2;
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #1565c0;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .refresh-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .timer {
+            font-size: 12px;
+            color: #999;
+            margin-top: 15px;
+        }
+
+        .api-info {
+            background: #f0f0f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .api-info code {
+            background: #e0e0e0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            .title {
+                font-size: 22px;
+            }
+
+            .qr-container {
+                min-height: 300px;
+                padding: 15px;
+            }
+        }
+
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔗 ربط WhatsApp</h1>
+        <p class="subtitle">امسح رمز QR أدناه من WhatsApp الخاص بك</p>
+
+        <div id="statusDiv" class="status disconnected">
+            <span id="statusText">جاري تحميل البيانات...</span>
+        </div>
+
+        <div class="qr-container" id="qrContainer">
+            <div class="loading">
+                <div style="font-size: 24px; margin-bottom: 10px;">⏳</div>
+                جاري تحميل QR...
+            </div>
+        </div>
+
+        <button class="refresh-btn" onclick="loadQR()">🔄 تحديث</button>
+
+        <div class="timer" id="timerDiv"></div>
+
+        <div class="instructions">
+            <h3>📱 كيفية الربط:</h3>
+            <ol>
+                <li>افتح WhatsApp على جهازك الذكي</li>
+                <li>اذهب إلى <strong>الإعدادات → الأجهزة المرتبطة → ربط جهاز</strong></li>
+                <li>امسح رمز QR أعلاه بكاميرا جهازك</li>
+                <li>انتظر اكتمال الربط (قد يستغرق بضع ثوان)</li>
+            </ol>
+        </div>
+
+        <div class="api-info">
+            <p>API Endpoint (HTML): <code>GET /qr</code></p>
+            <p>API Endpoint (JSON): <code>GET /qr-api</code></p>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval;
+        let lastStatus = null;
+        let loadAttempts = 0;
+
+        async function loadQR() {
+            const qrContainer = document.getElementById('qrContainer');
+            const statusDiv = document.getElementById('statusDiv');
+            const statusText = document.getElementById('statusText');
+
+            try {
+                console.log('Fetching QR data...');
+                const response = await fetch('/qr-api');
+                const data = await response.json();
+
+                console.log('QR Response:', response.status, data);
+
+                if (data.connected) {
+                    statusDiv.className = 'status connected';
+                    statusText.textContent = '✅ متصل! جلسة WhatsApp نشطة';
+                    qrContainer.innerHTML = '<div style="font-size: 48px;">✅</div><p style="margin-top: 10px; color: #28a745; font-weight: bold;">WhatsApp متصل بنجاح!</p>';
+                    clearInterval(autoRefreshInterval);
+                    loadAttempts = 0;
+                } else {
+                    loadAttempts++;
+                    statusDiv.className = 'status disconnected';
+                    
+                    if (data.qr) {
+                        console.log('QR code found, displaying...');
+                        statusText.textContent = '⏳ امسح الـ QR Code الآن';
+                        qrContainer.innerHTML = `<img src="${data.qr}" alt="QR Code" class="qr-image">`;
+                        
+                        // Auto-refresh every 3 seconds to check for connection
+                        if (!autoRefreshInterval) {
+                            autoRefreshInterval = setInterval(loadQR, 3000);
+                        }
+                    } else {
+                        // QR not ready yet
+                        console.log('QR not ready yet. Status:', data.status);
+                        statusText.textContent = `⏳ جاري تحضير WhatsApp... (${loadAttempts}s)`;
+                        
+                        if (loadAttempts > 60) {
+                            qrContainer.innerHTML = `<div class="error">
+                                ⏱️ انتظار طويل جداً (60+ ثانية)
+                                <br><small style="margin-top: 10px; display: block;">
+                                    ${data.error || data.message || 'جرب إعادة تشغيل السيرفر'}
+                                </small>
+                                <br>
+                                <button class="refresh-btn" onclick="location.reload()">إعادة تحميل</button>
+                            </div>`;
+                            clearInterval(autoRefreshInterval);
+                        } else {
+                            qrContainer.innerHTML = `<div class="loading">
+                                <div style="font-size: 24px; margin-bottom: 10px;">⏳</div>
+                                جاري تحضير WhatsApp...
+                                <div style="font-size: 12px; margin-top: 15px; color: #666; line-height: 1.6;">
+                                    هذا قد يستغرق 10-30 ثانية<br>
+                                    المرة الأولى تحتاج وقت أطول
+                                </div>
+                            </div>`;
+                            
+                            // Continue polling every 1 second
+                            if (!autoRefreshInterval) {
+                                autoRefreshInterval = setInterval(loadQR, 1000);
+                            }
+                        }
+                    }
+                }
+
+                updateTimer();
+            } catch (error) {
+                console.error('Error loading QR:', error);
+                loadAttempts++;
+                statusDiv.className = 'status disconnected';
+                statusText.textContent = '❌ خطأ في الاتصال بالخادم';
+                
+                qrContainer.innerHTML = `<div class="error">
+                    ❌ خطأ في الاتصال
+                    <br><small style="margin-top: 10px; display: block;">
+                        ${error.message}
+                    </small>
+                    <br><small style="margin-top: 10px; display: block; color: #999;">
+                        تأكد من أن السيرفر يعمل: npm start
+                    </small>
+                    <br><br>
+                    <button class="refresh-btn" onclick="loadQR()">حاول مجددًا</button>
+                </div>`;
+            }
+        }
+
+        function updateTimer() {
+            const timerDiv = document.getElementById('timerDiv');
+            const now = new Date();
+            timerDiv.textContent = `⏰ آخر تحديث: ${now.toLocaleTimeString('ar-EG')}`;
+        }
+
+        // Initial load
+        console.log('Page loaded, starting QR load...');
+        loadQR();
+
+        // Update timer every second for display
+        setInterval(updateTimer, 1000);
+    </script>
+</body>
+</html>
